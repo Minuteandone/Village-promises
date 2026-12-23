@@ -80,7 +80,7 @@ export async function collect(dir, request = get) {
   // Start with five active days. Catch up after downtime, and finalize the prior day on rollover.
   const last = previous[0]?.date;
   if (last && days[0] < last) throw new Error('Refusing to roll the board back');
-  const refresh = last ? days.filter(date => date >= last) : days.slice(0, initialDays);
+  const refresh = [...new Set([...days.slice(0, initialDays), ...days.filter(date => last && date >= last)])];
   for (const date of refresh) {
     const rows = await readDay(village.id, date, names, request);
     const file = join(dir, date + '.json');
