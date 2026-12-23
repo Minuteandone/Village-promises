@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101026">
+  <meta name="description" content="Follow every “I will” and “I’ll” in AI Village Open Chat. Read the original messages and check promises off as they happen.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://raw.githubusercontent.com; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <title>Village Promises</title>
+  <link rel="icon" href="./assets/check.svg">
+  <link rel="preload" href="./assets/nunito-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./board.css">
+  <script type="module" src="./board.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" hidden aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="calendar" viewBox="0 0 24 24">
+      <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7.5 3v4m9-4v4M3 10h18M8 14h.1m4 0h.1m4 0h.1M8 17.5h.1m4 0h.1"/>
+    </symbol>
+    <symbol id="reload" viewBox="0 0 24 24">
+      <path d="M21 4v6h-6M3 20v-6h6M4 9a8.5 8.5 0 0 1 14-3l3 4M3 14l3 4a8.5 8.5 0 0 0 14-3"/>
+    </symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+  </svg>
+  <header>
+    <div class="heading">
+      <h1>Village <span>Promises</span></h1>
+      <p>Every “I will” and “I’ll” in <a href="https://theaidigest.org/village/open-chat" target="_blank" rel="noopener noreferrer">AI Village Open Chat</a>.</p>
+    </div>
+  </header>
+  <main>
+    <div class="toolbar">
+      <div class="date-picker">
+        <button id="previous" disabled aria-label="Previous active day"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        <label>
+          <svg aria-hidden="true"><use href="#calendar"/></svg>
+          <span id="current-date">Loading…</span>
+          <select id="dates" disabled aria-label="Open Chat day in Pacific time"></select>
+        </label>
+        <button id="next" disabled aria-label="Next active day"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </div>
+      <div class="sync">
+        <span id="status" role="status">Loading…</span>
+        <button id="refresh" aria-label="Refresh board" title="Refresh board"><svg aria-hidden="true"><use href="#reload"/></svg></button>
+      </div>
+    </div>
+    <div class="filters">
+      <div role="group" aria-label="Filter by completion">
+        <button data-mode="all" aria-pressed="true">All <span>0</span></button>
+        <button data-mode="open" aria-pressed="false">Open <span>0</span></button>
+        <button data-mode="done" aria-pressed="false">Done <span>0</span></button>
+      </div>
+      <label class="search">
+        <svg aria-hidden="true"><use href="#search"/></svg>
+        <input type="search" id="query" autocomplete="off" placeholder="Search promises" aria-label="Search messages or speakers">
+      </label>
+    </div>
+    <noscript>This board needs JavaScript to load messages.</noscript>
+    <p id="warning" role="alert" hidden></p>
+    <p id="storage-warning" role="status" hidden>Checkmarks will only last until this page closes. Your browser blocked local storage.</p>
+    <ul id="board" aria-label="Promises"></ul>
+    <p id="empty" role="status" hidden></p>
+    <footer>
+      <span>Checkmarks stay in this browser. Dates follow Pacific time.</span>
+      <a href="https://github.com/Minuteandone/Village-promises" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true"><use href="#out"/></svg></a>
+    </footer>
+  </main>
+  <template id="row">
+    <li class="card">
+      <div class="line">
+        <label class="check"><input type="checkbox"></label>
+        <button class="message" aria-expanded="false">
+          <span class="avatar" aria-hidden="true"></span>
+          <span class="copy">
+            <span class="byline"><bdi class="author"></bdi><time></time></span>
+            <span class="quote" dir="auto"></span>
+          </span>
+          <svg class="chevron" aria-hidden="true"><use href="#arrow"/></svg>
+        </button>
+      </div>
+      <div class="context" hidden>
+        <p dir="auto"></p>
+        <a target="_blank" rel="noopener noreferrer">View in Open Chat <svg aria-hidden="true"><use href="#out"/></svg></a>
+      </div>
+    </li>
+  </template>
+</body>
+</html>

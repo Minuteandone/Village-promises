@@ -76,3 +76,19 @@ test('unchanged collection is stable, moderation removes old rows and a new date
   assert.deepEqual((await manifest()).map(row=>[row.date,row.count]), [['2027-01-04',0],[date,0]]);
   assert.deepEqual(JSON.parse(await readFile(join(dir,date+'.json'))),[]);
 });
+
+test('a fresh snapshot adds new promises and keeps IDs stable across refreshes', async t => {
+  const dir = await mkdtemp(join(tmpdir(),'vp-'));
+  t.after(() => rm(dir, {recursive:true,force:true}));
+  const events = [event()];
+  const mock = async path => {
+    if (path.startsWith('overview?')) return {village:{slug:'open-chat',id:villageId},agents:[]};
+    if (path.includes('active-dates')) return {dates:[date]};
+    return {windowDate:date,hasMore:false,events};
+  };
+  await collect(dir,mock);
+  events.push({...event({messageId:'new'}), createdAt:date+'T18:03:22.000Z'});
+  await collect(dir,mock);
+  const rows = JSON.parse(await readFile(join(dir,date+'.json')));
+  assert.deepEqual(rows.map(row => row.id), ['new','m']);
+});
