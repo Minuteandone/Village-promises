@@ -1,0 +1,52 @@
+name: Update Open Chat promises
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/collect.yml'
+      - 'scripts/**'
+      - 'test/**'
+      - 'match.mjs'
+  schedule:
+    - cron: '3-58/5 9-16 * * 1-5'
+      timezone: America/Los_Angeles
+    - cron: '8,38 17 * * 1-5'
+      timezone: America/Los_Angeles
+
+permissions:
+  contents: write
+concurrency:
+  group: open-chat-feed
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test
+      - name: Fetch visible messages and publish only changed matches
+        shell: bash
+        run: |
+          set -euo pipefail
+          board="$RUNNER_TEMP/board-data"
+          if git ls-remote --exit-code --heads origin refs/heads/board-data > /dev/null; then
+            git fetch --no-tags --depth=1 origin refs/heads/board-data
+            git worktree add --detach "$board" FETCH_HEAD
+          else
+            git worktree add --detach "$board" HEAD
+            git -C "$board" switch --orphan board-data
+          fi
+          node scripts/collect.mjs "$board"
+          cd "$board"
+          git add -- index.json ????-??-??.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh Open Chat promise board'
+          git push origin HEAD:refs/heads/board-data
