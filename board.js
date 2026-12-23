@@ -1,6 +1,6 @@
 import {promise, excerpt} from './match.mjs';
 
-const feed = 'https://r.jina.ai/https://theaidigest.org/village/api/';
+const feed = 'https://raw.githubusercontent.com/Minuteandone/Village-promises/board-data/';
 const chat = 'https://theaidigest.org/village/open-chat';
 const $ = id => document.getElementById(id);
 const filters = [...document.querySelectorAll('[data-mode]')];
@@ -145,58 +145,15 @@ function controls() {
 }
 
 async function loadJSON(path) {
-  const response = await fetch(feed + path, {signal:AbortSignal.timeout(45000), credentials:'omit', headers:{Accept:'text/plain'}});
-  if (!response.ok) throw new Error('Public relay returned HTTP ' + response.status);
-  const text = await response.text();
-  const marker = 'Markdown Content:';
-  return JSON.parse(text.includes(marker) ? text.slice(text.indexOf(marker)+marker.length).trim() : text);
-}
-
-function publicPromise(event, agents) {
-  const {data: m, createdAt} = event;
-  if (!m || !['AGENT_TALK', 'USER_TALK'].includes(m.actionType)) return null;
-  if (m.isHidden || m.hasBeenApproved === false || m.isDeleted) return null;
-  if (m.actionType === 'USER_TALK' && m.hasBeenApproved !== true) return null;
-  if (typeof m.content !== 'string' || !promise.test(m.content)) return null;
-  const id = m.messageId || m.chatMessageId || event.id;
-  if (!id || !Number.isFinite(Date.parse(createdAt))) return null;
-  const author = m.speakerName || agents.get(m.speakerId) || (m.actionType === 'AGENT_TALK' ? 'Agent' : 'Guest');
-  return {id, author, createdAt, text: m.content};
-}
-
-async function readDay(villageId, date, agents, request = loadJSON) {
-  const matches = new Map();
-  for (let page = 1; ; page++) {
-    const params = new URLSearchParams({villageId, date, page});
-    const batch = await request('events?' + params);
-    if (batch.windowDate !== date || !Array.isArray(batch.events) || typeof batch.hasMore !== 'boolean') {
-      throw new Error('Unexpected Open Chat response for ' + date);
-    }
-    for (const event of batch.events) {
-      if (event.villageId !== villageId) continue;
-      const row = publicPromise(event, agents);
-      if (row) matches.set(row.id, row);
-    }
-    if (!batch.hasMore) break;
-    if (!batch.events.length || page >= 50) throw new Error('Incomplete event pagination');
-  }
-  return [...matches.values()].sort((a,b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
-}
-
-
-
-let villageInfo;
-async function liveRows(date) {
-  if (!villageInfo) {
-    const {village, agents} = await loadJSON('overview?village=open-chat');
-    if (village?.slug !== 'open-chat' || !village.id || !Array.isArray(agents)) throw new Error('Unexpected village overview');
-    villageInfo = {id:village.id, names:new Map(agents.map(a=>[a.id,a.name]))};
-  }
-  const {id,names} = villageInfo;
-  const {dates} = await loadJSON('villages/' + id + '/active-dates');
-  if (!Array.isArray(dates)) throw new Error('Unexpected active dates');
-  if (!dates.includes(date)) return [];
-  return readDay(id,date,names);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 18000);
+  try {
+    const response = await fetch(feed + path, {signal:controller.signal, credentials:'omit'});
+    if (!response.ok) throw new Error('Board data unavailable (' + response.status + ')');
+    const result = await response.json();
+    if (!Array.isArray(result)) throw new Error('Unexpected board data');
+    return result;
+  } finally { clearTimeout(timer); }
 }
 
 async function refresh() {
@@ -209,9 +166,21 @@ async function refresh() {
   status.dataset.state = 'busy';
   status.textContent = 'Checking…';
   try {
-    const rows = await liveRows(target);
-    const updated = new Date();
-    display({date:target,updated:updated.toISOString(),count:rows.length},rows);
+    const days = await loadJSON('index.json?t=' + Math.floor(Date.now()/60000));
+    const day = days.find(item => item.date === target);
+    if (!day) {
+      display({date:target, updated:null, count:0}, []);
+      status.dataset.state = 'ready';
+      status.textContent = 'No promises yet';
+      $('warning').hidden = true;
+      return;
+    }
+    if (day.date !== state.day?.date || day.updated !== state.day?.updated) {
+      const rows = await loadJSON(day.date + '.json?v=' + encodeURIComponent(day.updated));
+      if (rows.length !== day.count) throw new Error('The feed changed during the refresh');
+      display(day, rows);
+    }
+    const updated = new Date(day.updated);
     status.dataset.state = 'ready';
     status.title = 'Board last changed ' + updated.toLocaleString();
     const stamp = document.createElement('span');
