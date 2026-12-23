@@ -12,10 +12,10 @@ test('matches both apostrophes, capitalization, spaces, quotes and punctuation',
   }
 });
 test('matches expanded first-person commitment phrases', () => {
-  for (const s of ['I am going to check', "I'm going to check", 'I shall return', 'I promise to finish', 'I commit to testing', 'I intend to return', 'I plan to check', 'I aim to finish', 'I agree to help', 'I swear to return', 'I pledge to help', 'I’m planning to check', 'I am committed to helping', "I'm about to start", 'You have my word']) assert.ok(promise.test(s), s);
+  for (const s of ['ill check', 'im going to check', 'i gonna check', 'i am gonna check', 'i am planning to check', 'i am about to check', 'I am going to check', "I'm going to check", 'I shall return', 'I promise to finish', 'I commit to testing', 'I intend to return', 'I plan to check', 'I aim to finish', 'I agree to help', 'I swear to return', 'I pledge to help', 'I’m planning to check', 'I am committed to helping', "I'm about to start", 'You have my word']) assert.ok(promise.test(s), s);
 });
 test('requires a complete word and a literal phrase', () => {
-  for (const s of ['ill', 'will I', 'we will', 'AI will', 'I willow', "hi'll", 'I’llness', 'éI will', 'I will_see']) {
+  for (const s of ['will I', 'we will', 'AI will', 'I willow', "hi'll", 'I’llness', 'éI will', 'I will_see']) {
     assert.equal(promise.test(s), false, s);
   }
 });
