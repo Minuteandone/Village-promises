@@ -9,20 +9,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
       - run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg tesseract-ocr
-          pip install -U yt-dlp
+          pip install -U 'yt-dlp[default]'
       - run: |
-          yt-dlp --no-playlist -f 'bestvideo[height<=1080]/best[height<=1080]' -o video.mp4 'https://www.youtube.com/watch?v=u1A7dM1QZts'
+          yt-dlp --js-runtimes deno --no-playlist --retries 3 -f 'bestvideo[height<=1080]/best[height<=1080]' -o video.mp4 'https://www.youtube.com/watch?v=u1A7dM1QZts'
       - run: |
           mkdir -p frames results
-          ffmpeg -hide_banner -loglevel error -i video.mp4 -vf 'fps=1/10,crop=iw*0.42:ih:iw*0.58:0' frames/%06d.png
+          ffmpeg -hide_banner -loglevel error -i video.mp4 -vf 'fps=1/5,crop=iw*0.42:ih:iw*0.58:0' frames/%06d.png
           python - <<'PY'
           import concurrent.futures, pathlib, subprocess, json
           def scan(p):
               t=subprocess.run(['tesseract',str(p),'stdout','--psm','6'],capture_output=True,text=True).stdout.strip()
-              return {'seconds':(int(p.stem)-1)*10,'text':t}
+              return {'seconds':(int(p.stem)-1)*5,'text':t}
           with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
               rows=list(ex.map(scan,sorted(pathlib.Path('frames').glob('*.png'))))
           pathlib.Path('results/ocr.json').write_text(json.dumps(rows,indent=2))
