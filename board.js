@@ -60,7 +60,7 @@ function createEntry(row, day) {
   time.textContent = clock.format(date);
   time.title = date.toLocaleString();
 
-  const preview = excerpt(row.text);
+  const preview = row.preview ?? excerpt(row.text);
   highlight(part('.quote'), preview);
   const check = part('input');
   check.checked = state.saved.has(row.id);
@@ -113,9 +113,17 @@ function display(day, rows) {
     state.saved = readSaved(day.date);
     board.replaceChildren();
   }
-  const entries = rows.map(row => {
+  const splitRows = rows.flatMap(row => {
+    const matches = [...row.text.matchAll(new RegExp(promise.source, 'giu'))];
+    return matches.map((match, i) => {
+      const end = matches[i+1]?.index ?? row.text.length;
+      const preview = excerpt(row.text.slice(match.index, end)).trim();
+      return {...row, id:i === 0 ? row.id : row.id + ':promise:' + match.index, preview};
+    });
+  });
+  const entries = splitRows.map(row => {
     const prev = old.get(row.id);
-    if (sameDay && prev && prev.row.text === row.text && prev.row.author === row.author) return prev;
+    if (sameDay && prev && prev.row.text === row.text && prev.row.author === row.author && prev.row.preview === row.preview) return prev;
     return createEntry(row,day.date);
   });
   const remaining = new Set(entries);
