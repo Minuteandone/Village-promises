@@ -23,7 +23,7 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,11 +42,24 @@ jobs:
             git worktree add --detach "$board" HEAD
             git -C "$board" switch --orphan board-data
           fi
-          node scripts/collect.mjs "$board"
-          cd "$board"
-          git add -- index.json ????-??-??.json
-          if git diff --cached --quiet; then exit 0; fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Refresh Open Chat promise board'
-          git push origin HEAD:refs/heads/board-data
+          for iteration in 1 2 3 4 5; do
+            started=$(date +%s)
+            if node scripts/collect.mjs "$board"; then
+              (
+                cd "$board"
+                git add -- index.json ????-??-??.json
+                if ! git diff --cached --quiet; then
+                  git config user.name 'github-actions[bot]'
+                  git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+                  git commit -m 'Refresh Open Chat promise board'
+                  git push origin HEAD:refs/heads/board-data
+                fi
+              )
+            else
+              echo "::warning::Collection failed; retrying on next interval"
+            fi
+            if [ "$iteration" -lt 5 ]; then
+              remaining=$((60 - $(date +%s) + started))
+              if [ "$remaining" -gt 0 ]; then sleep "$remaining"; fi
+            fi
+          done
