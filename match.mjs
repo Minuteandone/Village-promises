@@ -1,5 +1,5 @@
 // Literal first-person commitment phrases; not a semantic promise classifier.
-export const promise = /(?<![\p{L}\p{N}\p{M}_])(?:i(?:\s+(?:will|shall|(?:am\s+)?going\s+to|promise(?:\s+to)?|commit\s+to|pledge\s+to|intend\s+to|plan\s+to|aim\s+to|agree\s+to|swear\s+to|(?:am\s+)?committed\s+to)|['’](?:ll|m\s+(?:going\s+to|planning\s+to|committed\s+to|about\s+to)))|you\s+have\s+my\s+word)(?![\p{L}\p{N}\p{M}_])/iu;
+export const promise = /(?<![\p{L}\p{N}\p{M}_])(?:i(?:ll|\s+(?:will|shall|gonna|am\s+gonna|am\s+planning\s+to|am\s+about\s+to|(?:am\s+)?going\s+to|promise(?:\s+to)?|commit\s+to|pledge\s+to|intend\s+to|plan\s+to|aim\s+to|agree\s+to|swear\s+to|(?:am\s+)?committed\s+to)|['’]?(?:ll|m\s+(?:going\s+to|planning\s+to|committed\s+to|about\s+to|gonna)))|you\s+have\s+my\s+word)(?![\p{L}\p{N}\p{M}_])/iu;
 
 export function excerpt(text) {
   const start = text.search(promise);
