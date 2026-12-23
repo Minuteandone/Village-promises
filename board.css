@@ -225,3 +225,11 @@ footer { color: var(--secondary); font-size: .83rem; margin-top: 1.3rem; }
 @media (prefers-reduced-motion:reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Avatar-free promise cards, including narrow mobile layouts. */
+#board .avatar { display: none; }
+#board .message { display: grid; grid-template-columns: minmax(0,1fr) 1.25rem; }
+@media (max-width:500px) {
+  #board .byline { padding: 0; min-height: 0; }
+  #board .chevron { position: static; }
+}
