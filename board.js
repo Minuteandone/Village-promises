@@ -130,15 +130,18 @@ function display(day, rows) {
   filterRows();
 }
 
+function today() {
+  const parts = new Intl.DateTimeFormat('en-US', {timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const get = type => parts.find(p => p.type === type).value;
+  return get('year') + '-' + get('month') + '-' + get('day');
+}
+
 function controls() {
-  const index = state.days.findIndex(day => day.date === state.day?.date);
-  $('previous').disabled = state.busy || index < 0 || index >= state.days.length - 1;
-  $('next').disabled = state.busy || index <= 0;
+  $('previous').hidden = true;
+  $('next').hidden = true;
+  $('dates').hidden = true;
   $('refresh').disabled = state.busy;
-  $('dates').disabled = state.busy || index < 0;
-  if (index < 0) return;
-  $('current-date').textContent = prettyDate(state.day.date);
-  $('dates').value = state.day.date;
+  $('current-date').textContent = prettyDate(today());
 }
 
 async function loadJSON(path) {
@@ -153,28 +156,29 @@ async function loadJSON(path) {
   } finally { clearTimeout(timer); }
 }
 
-async function refresh(requestedDate) {
+async function refresh() {
   if (state.busy) return;
   state.busy = true;
+  const target = today();
+  if (state.day?.date !== target) display({date:target, updated:null, count:0}, []);
   controls();
   const status = $('status');
   status.dataset.state = 'busy';
   status.textContent = 'Checking…';
   try {
-    const followLatest = state.day?.date === state.days[0]?.date;
-    // Check the small index first. Only download a day if its contents changed.
-    const days = requestedDate ? state.days : await loadJSON('index.json?t=' + Math.floor(Date.now()/60000));
-    const target = requestedDate || (followLatest ? days[0]?.date : state.day.date);
+    const days = await loadJSON('index.json?t=' + Math.floor(Date.now()/60000));
     const day = days.find(item => item.date === target);
-    if (!day || !/^\d{4}-\d\d-\d\d$/.test(day.date)) throw new Error('No active day available');
+    if (!day) {
+      display({date:target, updated:null, count:0}, []);
+      status.dataset.state = 'ready';
+      status.textContent = 'No promises yet';
+      $('warning').hidden = true;
+      return;
+    }
     if (day.date !== state.day?.date || day.updated !== state.day?.updated) {
       const rows = await loadJSON(day.date + '.json?v=' + encodeURIComponent(day.updated));
       if (rows.length !== day.count) throw new Error('The feed changed during the refresh');
       display(day, rows);
-    }
-    if (days !== state.days) {
-      state.days = days;
-      $('dates').replaceChildren(...days.map(d => new Option(prettyDate(d.date),d.date)));
     }
     const updated = new Date(day.updated);
     status.dataset.state = 'ready';
@@ -199,14 +203,6 @@ async function refresh(requestedDate) {
   }
 }
 
-function move(offset) {
-  const index = state.days.findIndex(day => day.date === state.day.date);
-  const next = state.days[index + offset];
-  if (next) refresh(next.date);
-}
-$('previous').addEventListener('click', () => move(1));
-$('next').addEventListener('click', () => move(-1));
-$('dates').addEventListener('change', event => refresh(event.target.value));
 $('refresh').addEventListener('click', () => refresh());
 $('query').addEventListener('input', filterRows);
 for (const button of filters) button.addEventListener('click', () => {
