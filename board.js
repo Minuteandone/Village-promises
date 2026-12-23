@@ -149,7 +149,7 @@ function controls() {
   $('next').hidden = true;
   $('dates').hidden = true;
   $('refresh').disabled = state.busy;
-  $('current-date').textContent = prettyDate(today());
+  $('current-date').textContent = prettyDate(state.day?.date || today());
 }
 
 async function loadJSON(path) {
@@ -167,7 +167,8 @@ async function loadJSON(path) {
 async function refresh() {
   if (state.busy) return;
   state.busy = true;
-  const target = today();
+  const requested = new URLSearchParams(location.search).get('date');
+  const target = /^\d{4}-\d{2}-\d{2}$/.test(requested || '') ? requested : today();
   if (state.day?.date !== target) display({date:target, updated:null, count:0}, []);
   controls();
   const status = $('status');
