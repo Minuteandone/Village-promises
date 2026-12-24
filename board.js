@@ -145,9 +145,17 @@ function today() {
 }
 
 function controls() {
-  $('previous').hidden = true;
-  $('next').hidden = true;
-  $('dates').hidden = true;
+  const dates = [...new Set([...state.days.map(d => d.date), state.day?.date || today()])].sort().reverse();
+  const selected = state.day?.date || today();
+  const i = dates.indexOf(selected);
+  const picker = $('dates');
+  if (Array.from(picker.options).map(o => o.value).join(',') !== dates.join(',')) {
+    picker.replaceChildren(...dates.map(date => new Option(prettyDate(date), date)));
+  }
+  picker.value = selected;
+  picker.disabled = state.busy || dates.length < 2;
+  $('previous').disabled = state.busy || i >= dates.length - 1;
+  $('next').disabled = state.busy || i <= 0;
   $('refresh').disabled = state.busy;
   $('current-date').textContent = prettyDate(state.day?.date || today());
 }
@@ -176,6 +184,7 @@ async function refresh() {
   status.textContent = 'Checking…';
   try {
     const days = await loadJSON('index.json?t=' + Math.floor(Date.now()/60000));
+    state.days = days;
     const day = days.find(item => item.date === target);
     if (!day) {
       display({date:target, updated:null, count:0}, []);
@@ -211,6 +220,17 @@ async function refresh() {
     controls();
   }
 }
+
+function navigate(date) {
+  if (!date || state.busy) return;
+  const url = new URL(location.href);
+  url.searchParams.set('date', date);
+  history.replaceState(null, '', url);
+  refresh();
+}
+$('dates').addEventListener('change', () => navigate($('dates').value));
+$('previous').addEventListener('click', () => navigate($('dates').options[$('dates').selectedIndex + 1]?.value));
+$('next').addEventListener('click', () => navigate($('dates').options[$('dates').selectedIndex - 1]?.value));
 
 $('refresh').addEventListener('click', () => refresh());
 $('query').addEventListener('input', filterRows);
