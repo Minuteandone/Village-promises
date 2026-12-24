@@ -6,7 +6,6 @@ import {promise} from '../match.mjs';
 
 const api = 'https://theaidigest.org/village/api/';
 const dateFormat = /^\d{4}-\d\d-\d\d$/;
-const initialDays = 5;
 
 async function get(path) {
   for (let attempt = 1; ; attempt++) {
@@ -77,10 +76,10 @@ export async function collect(dir, request = get) {
   const index = join(dir, 'index.json');
   const previous = JSON.parse(await existing(index, '[]'));
   const manifest = new Map(previous.map(item => [item.date, item]));
-  // Start with five active days. Catch up after downtime, and finalize the prior day on rollover.
+  // Rebuild the full historical archive using the current matcher.
   const last = previous[0]?.date;
   if (last && days[0] < last) throw new Error('Refusing to roll the board back');
-  const refresh = [...new Set([...days.slice(0, initialDays), ...days.filter(date => last && date >= last)])];
+  const refresh = days;
   for (const date of refresh) {
     const rows = await readDay(village.id, date, names, request);
     const file = join(dir, date + '.json');
