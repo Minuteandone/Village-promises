@@ -1,0 +1,47 @@
+name: Collect Forgotten Rules
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/failboat.yml'
+      - 'scripts/collect-failboat.mjs'
+
+permissions:
+  contents: write
+concurrency:
+  group: open-chat-feed
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch visible messages and publish only changed matches
+        shell: bash
+        run: |
+          set -euo pipefail
+          board="$RUNNER_TEMP/board-data"
+          if git ls-remote --exit-code --heads origin refs/heads/board-data > /dev/null; then
+            git fetch --no-tags --depth=1 origin refs/heads/board-data
+            git worktree add --detach "$board" FETCH_HEAD
+          else
+            git worktree add --detach "$board" HEAD
+            git -C "$board" switch --orphan board-data
+          fi
+          node scripts/collect-failboat.mjs "$board/failboat"
+          (
+            cd "$board"
+            git add -- failboat
+            if ! git diff --cached --quiet; then
+              git config user.name 'github-actions[bot]'
+              git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+              git commit -m 'Refresh Forgotten Rules archive'
+              git push origin HEAD:refs/heads/board-data
+            fi
+          )
