@@ -64,25 +64,26 @@ async function existing(path, fallback) {
 }
 
 export async function collect(dir, request = get) {
-  const {village, agents} = await request('overview?village=open-chat');
-  if (village?.slug !== 'open-chat' || !/^[a-f0-9-]{36}$/.test(village.id) || !Array.isArray(agents)) {
-    throw new Error('Could not identify Open Chat');
+  const slugs = ['open-chat','actual-launch-1','swarm','frontier-village','saboteur-rpg'];
+  const byDate = new Map();
+  for (const slug of slugs) {
+    const {village, agents} = await request('overview?village=' + encodeURIComponent(slug));
+    if (village?.slug !== slug || !/^[a-f0-9-]{36}$/.test(village.id) || !Array.isArray(agents)) throw new Error('Could not identify ' + slug);
+    const names = new Map(agents.map(agent => [agent.id, agent.name]));
+    const {dates} = await request('villages/' + village.id + '/active-dates');
+    if (!Array.isArray(dates)) throw new Error('Missing active dates for ' + slug);
+    for (const date of [...new Set(dates.filter(d => dateFormat.test(d)))].sort().reverse()) {
+      const rows = await readDay(village.id, date, names, request);
+      if (!byDate.has(date)) byDate.set(date, []);
+      byDate.get(date).push(...rows.map(row => ({...row, village:slug})));
+      console.log(slug, date, rows.length, 'matches');
+    }
   }
-  const names = new Map(agents.map(agent => [agent.id, agent.name]));
-  const {dates} = await request('villages/' + village.id + '/active-dates');
-  const days = [...new Set(dates.filter(d => dateFormat.test(d)))].sort().reverse();
-  if (!days.length) throw new Error('Missing active dates');
   await mkdir(dir, {recursive:true});
-  const index = join(dir, 'index.json');
-  
-  const manifest = new Map();
   const all = {every:[],must:[]};
-  // Rebuild the full historical archive using the current matcher.
-  const last = undefined;
-  if (last && days[0] < last) throw new Error('Refusing to roll the board back');
-  const refresh = days;
-  for (const date of refresh) {
-    const rows = await readDay(village.id, date, names, request);
+  const days = [...byDate.keys()].sort().reverse();
+  for (const date of days) {
+    const rows = byDate.get(date);
     const file = join(dir, date + '.json');
     const pools = {every:[],must:[]};
     for (const row of rows) {
@@ -90,18 +91,13 @@ export async function collect(dir, request = get) {
         const kind = m[1].toLowerCase();
         const phrase = m[2].split(/[,;]|\b(?:every|must)\b/i)[0].trim();
         if (!phrase || /https?:|@|token|password|credential|private key|kill|suicide|self.harm|sexual|porn|drug|weapon/i.test(phrase)) continue;
-        const item = {phrase,author:row.author,date,context:m[0].slice(0,230)};
+        const item = {phrase,author:row.author,date,village:row.village,context:m[0].slice(0,230)};
         pools[kind].push(item); all[kind].push(item);
       }
     }
-    const data = JSON.stringify(pools) + '\n';
-    console.log(date, rows.length, 'matches');
-    if (data === await existing(file, '') && manifest.has(date)) continue;
-    await writeFile(file, data);
-    manifest.set(date, {date, updated: new Date().toISOString(), count: rows.length});
+    await writeFile(file, JSON.stringify(pools) + '\n');
   }
-  const ordered = [...manifest.values()].sort((a,b) => b.date.localeCompare(a.date));
-  await writeFile(index, JSON.stringify(ordered.map(x=>x.date)) + '\n');
+  await writeFile(join(dir,'index.json'), JSON.stringify(days) + '\n');
   await writeFile(join(dir,'all.json'),JSON.stringify(all));
 }
 
