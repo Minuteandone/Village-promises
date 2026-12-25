@@ -89,7 +89,7 @@ export async function collect(dir, request = get) {
     for (const row of rows) {
       for (const m of row.text.matchAll(/\b(every|must)\s+([^\n.!?;]{1,220})/giu)) {
         const kind = m[1].toLowerCase();
-        const phrase = m[2].split(/[,;]|\b(?:every|must)\b/i)[0].trim();
+        const phrase = m[2].split(/[;]|\b(?:every|must)\b/i)[0].trim();
         if (!phrase || /https?:|@|token|password|credential|private key|kill|suicide|self.harm|sexual|porn|drug|weapon/i.test(phrase)) continue;
         const item = {phrase,author:row.author,date,village:row.village,context:m[0].slice(0,230)};
         pools[kind].push(item); all[kind].push(item);
